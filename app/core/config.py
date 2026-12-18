@@ -4,7 +4,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT_DIR = Path.cwd()
-print(ROOT_DIR)
 load_dotenv(ROOT_DIR / ".env")
 
 
