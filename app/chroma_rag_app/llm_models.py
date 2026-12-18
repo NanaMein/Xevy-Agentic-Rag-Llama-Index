@@ -22,4 +22,4 @@ def test_llama_index_llm_model(llm_model):
         print(f"Exception error:: {e!s}")
         return False
 
-test_llama_index_llm_model(azure_llm)
+# test_llama_index_llm_model(azure_llm)
