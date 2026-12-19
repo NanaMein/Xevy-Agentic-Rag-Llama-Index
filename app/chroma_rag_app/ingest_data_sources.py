@@ -1,32 +1,25 @@
-from llama_index.core import SimpleDirectoryReader, Document
-from llama_index.core import VectorStoreIndex
-from llama_index.llms.openai import OpenAI
-from app.core.config import settings
-from pathlib import Path
+from llama_index.core import VectorStoreIndex, StorageContext
+from .embeddings import azure_embedding_model as embed_model
+from .llm_models import azure_llm as llm
+from .data_sources_extration import get_local_documents
 
 
-DATA_SOURCES: list[Document] | None = None
+docs_collected = get_local_documents()
 
-def load_local_documents(path: str = "data_sources", ) -> list[Document]:
-    global DATA_SOURCES
-    if DATA_SOURCES:
-        return DATA_SOURCES
-    
-    input_dir = str(Path(path))
-    DATA_SOURCES = SimpleDirectoryReader(
-        input_dir=input_dir,
-        recursive=True
-    ).load_data()
-    return DATA_SOURCES
+storage_context = StorageContext.from_defaults(persist_dir="./storage")
 
-llm = OpenAI(
-    model="gpt-6-luna",
-    api_base=settings.azure_openai_endpoint,
-    api_key=settings.azure_api_key,
+index = VectorStoreIndex.from_documents(
+    docs_collected, 
+    embed_model=embed_model,
+    storage_context=storage_context
 )
-# docs_collected = load_local_documents()
-# index = VectorStoreIndex.from_documents(docs_collected)
-# query_engine = index.as_query_engine()
 
-response = llm.complete("What is the capital of France?")
-print("Response from Azure OpenAI:", response.text)
+query_engine = index.as_query_engine(
+    llm=llm, 
+    similarity_top_k=3
+)
+
+
+def ask_query(query:str):
+    response = query_engine.query(query)
+    return response.response
