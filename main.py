@@ -1,12 +1,25 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+from app.chroma_rag_app.rag_workflow import chat_chroma_db
+from app.chroma_rag_app.embeddings import azure_embedding_model
+from app.chroma_rag_app.llm_models import azure_llm
 
-from app.chroma_rag_app.ingest_data_sources import ask_query
+app = FastAPI()
 
+class QueryRequest(BaseModel):
+    query: str
 
-def main()->None:
-    print("Hello World:")
-    resp = ask_query("what is nikke?")
-    print(resp)
-    print("Bye bye")
+@app.post("/ask-query")
+def ask_query_endpoint(query_request: QueryRequest):
+    response = chat_chroma_db(
+        query=query_request.query,
+        llm=azure_llm,
+        embed=azure_embedding_model
+    )
+    return {"response": response}
 
-if __name__ == "__main__":
-    main()
+@app.get("/")
+def hello_world():
+    return {"message":"Hello world"}
+
+# uv run granian --interface asgi main:app
