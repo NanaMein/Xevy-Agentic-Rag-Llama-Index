@@ -12,6 +12,12 @@ azure_llm = OpenAI(
     api_key=_api_key,
 )
 
+def get_azure_llm_model(model_name: str = "gpt-6-luna") -> OpenAI:
+    return OpenAI(
+        model=model_name,
+        api_base=settings.azure_openai_endpoint,
+        api_key=_api_key,
+    )
 
 def test_llama_index_llm_model(llm_model):
     try:
