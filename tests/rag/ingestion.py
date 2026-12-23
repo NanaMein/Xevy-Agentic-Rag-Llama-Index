@@ -1,4 +1,5 @@
 from llama_index.core.schema import MetadataMode
+from llama_index.core.node_parser import SentenceSplitter
 from app.chroma_rag_app.data_sources_extration import get_local_documents
 
 def line_cut():
@@ -10,17 +11,14 @@ def line_cut_x():
 
 documents = get_local_documents()
 
+parser = SentenceSplitter(chunk_size=512, chunk_overlap=50)
 
-line_cut()
-for orig_doc in documents:
-    print(orig_doc)
-    line_cut_x()
-print(documents)
-line_cut()
+nodes = parser.get_nodes_from_documents(documents=documents)
+
 new_docs = []
-for doc in documents:
-    doc.get_content(metadata_mode=MetadataMode.EMBED)
-    new_docs.append(doc)
-    line_cut_x()
 
-print(new_docs)
+line_cut()
+for doc in documents:
+    doc.excluded_llm_metadata_keys = ["file_path", "file_name", "file_type"]
+    print(doc.get_content(metadata_mode=MetadataMode.LLM))
+    line_cut_x()
