@@ -1,24 +1,86 @@
 from llama_index.core.schema import MetadataMode
 from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core import VectorStoreIndex, Document
 from app.chroma_rag_app.data_sources_extration import get_local_documents
+from app.chroma_rag_app.embeddings import azure_embedding_model as embed
+from app.chroma_rag_app.llm_models import azure_llm as llm
+
+
 
 def line_cut():
-    print("*---" * 50)
+    print("*---" * 50 , "\n")
 
 def line_cut_x():
-    print("X--x--" * 50)
+    print("X--x--" * 50 , "\n")
 
+FIRST_QUESTION: str = "what is the full file path?"
+SECOND_QUESTION: str = "what is/are the file name/s?"
 
-documents = get_local_documents()
+DATA_SOURCES = get_local_documents("tests/data_sources/")
 
-parser = SentenceSplitter(chunk_size=512, chunk_overlap=50)
+SENTENCE_SPLITTER = SentenceSplitter(chunk_size=512, chunk_overlap=50)
 
-nodes = parser.get_nodes_from_documents(documents=documents)
+FILTERS = ["file_path", "file_name"]
 
-new_docs = []
+def _get_nodes_from_data_sources(data_sources):
+    return SENTENCE_SPLITTER.get_nodes_from_documents(documents=data_sources)
 
-line_cut()
-for doc in documents:
-    doc.excluded_llm_metadata_keys = ["file_path", "file_name", "file_type"]
-    print(doc.get_content(metadata_mode=MetadataMode.LLM))
+def _get_index_from_nodes(nodes):
+    return VectorStoreIndex(nodes=nodes, embed_model=embed)
+
+def _get_response_from_index(index: VectorStoreIndex, query: str = SECOND_QUESTION):
+    _query_engine = index.as_query_engine(llm=llm)
+    _response = _query_engine.query(query)
+    return _response.response
+
+def test_document_ingestion(documents: list | None = None):
+    nodes = _get_nodes_from_data_sources(documents)
+    index = _get_index_from_nodes(nodes)
+    response = _get_response_from_index(index)
+    line_cut()
+    print(response)
     line_cut_x()
+
+
+
+x_list = []
+for x in DATA_SOURCES:
+    line_cut()
+    print(x.text)
+    line_cut()
+    x.metadata.pop("file_path", None)
+    x.metadata["file_name"] = "Happy-go-lucky.txt"
+    print(x.metadata)
+    line_cut_x()
+
+
+
+
+
+
+# https://developers.llamaindex.ai/python/framework/module_guides/loading/documents_and_nodes/usage_documents/
+# 
+# from llama_index.core import Document
+# from llama_index.core.schema import MetadataMode
+
+# document = Document(
+#     text="This is a super-customized document",
+#     metadata={
+#         "file_name": "super_secret_document.txt",
+#         "category": "finance",
+#         "author": "LlamaIndex",
+#     },
+#     excluded_llm_metadata_keys=["file_name"],
+#     metadata_seperator="::",
+#     metadata_template="{key}=>{value}",
+#     text_template="Metadata: {metadata_str}\n-----\nContent: {content}",
+# )
+
+# print(
+#     "The LLM sees this: \n",
+#     document.get_content(metadata_mode=MetadataMode.LLM),
+# )
+# print(
+#     "The Embedding model sees this: \n",
+#     document.get_content(metadata_mode=MetadataMode.EMBED),
+# )
