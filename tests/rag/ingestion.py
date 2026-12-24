@@ -15,12 +15,23 @@ def line_cut_x():
 
 FIRST_QUESTION: str = "what is the full file path?"
 SECOND_QUESTION: str = "what is/are the file name/s?"
+THIRD_QUERY: str = "please show me the dates and the file size"
 
 DATA_SOURCES = get_local_documents("tests/data_sources/")
 
 SENTENCE_SPLITTER = SentenceSplitter(chunk_size=512, chunk_overlap=50)
 
-FILTERS = ["file_path", "file_name"]
+def _get_sanitize_data_sources(data_sources, purge_metadata: bool = False):
+    new_data_sources = []
+    for data in data_sources:
+        if purge_metadata:
+            data.metadata = {}
+        else:
+            data.metadata.pop("file_path", None)
+            data.metadata["file_name"] = "Happy-go-lucky.txt"
+        new_data_sources.append(data)
+        
+    return new_data_sources
 
 def _get_nodes_from_data_sources(data_sources):
     return SENTENCE_SPLITTER.get_nodes_from_documents(documents=data_sources)
@@ -33,27 +44,21 @@ def _get_response_from_index(index: VectorStoreIndex, query: str = SECOND_QUESTI
     _response = _query_engine.query(query)
     return _response.response
 
-def test_document_ingestion(documents: list | None = None):
-    nodes = _get_nodes_from_data_sources(documents)
+def test_document_ingestion(is_sanitized: bool, documents: list | None = None, purge_metadata: bool = False):
+    if is_sanitized:    
+        new_docs = _get_sanitize_data_sources(documents, purge_metadata)
+    else:
+        new_docs = documents
+    nodes = _get_nodes_from_data_sources(new_docs)
     index = _get_index_from_nodes(nodes)
     response = _get_response_from_index(index)
     line_cut()
     print(response)
     line_cut_x()
+    print(f"\n\n***{nodes}***")
 
-
-
-x_list = []
-for x in DATA_SOURCES:
-    line_cut()
-    print(x.text)
-    line_cut()
-    x.metadata.pop("file_path", None)
-    x.metadata["file_name"] = "Happy-go-lucky.txt"
-    print(x.metadata)
-    line_cut_x()
-
-
+test_document_ingestion(False, DATA_SOURCES, True)
+# print(_get_sanitize_data_sources(DATA_SOURCES, True))
 
 
 
