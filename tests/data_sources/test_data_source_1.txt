@@ -1,0 +1,6 @@
+file_path: C:\Users\Nana_Mein_Patatas\Desktop\Projects_and_Portfolio\testing-agentic-harness-rag\data_sources\data_source_inside.md
+file_name: data_source_inside.md
+file_type: text/markdown
+file_size: 1486
+creation_date: 2025-12-20
+last_modified_date: 2025-12-20
