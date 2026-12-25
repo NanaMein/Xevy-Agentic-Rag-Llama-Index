@@ -124,18 +124,51 @@ class TestDocumentIngestion:
         raw_resp = query_engine.query(self.question)
 
         return raw_resp.response
+
+    def test_show_response_process(self):
+        print("START OF THE TEST PROCESS")
+        print("*———" * 50)
+        nodes = self._get_nodes_from_docs()
+
+        resp = self.test_get_response()
+        # print(nodes)
+        print("*———" * 50)
+        print(f"Question: {self.question}")
+        print(f"Answer: {resp}")
+        print("*———" * 50)
+        for n in nodes:
+            print(n.get_content(metadata_mode=MetadataMode.ALL))
+        print("END OF THE PROCESS \n\n")
+
         
 first_test = TestDocumentIngestion(
     purge_metadata=False,
     is_sanitize=False,
     llm=azure_llm,
     embed=azure_embedding_model,
-    question_choice=1
-)
+    question_choice=3
+).test_show_response_process()
 
-first_resp = first_test.test_get_response()
-print(first_resp)
+TestDocumentIngestion(
+    purge_metadata=True,
+    is_sanitize=False,
+    llm=azure_llm, embed=azure_embedding_model,
+    question_choice=3
+).test_show_response_process()
     
+TestDocumentIngestion(
+    purge_metadata=False,
+    is_sanitize=True,
+    llm=azure_llm, embed=azure_embedding_model,
+    question_choice=3
+).test_show_response_process()
+
+TestDocumentIngestion(
+    purge_metadata=True,
+    is_sanitize=True,
+    llm=azure_llm, embed=azure_embedding_model,
+    question_choice=3
+).test_show_response_process()
 
 
 # https://developers.llamaindex.ai/python/framework/module_guides/loading/documents_and_nodes/usage_documents/
