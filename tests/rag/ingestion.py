@@ -7,58 +7,6 @@ from app.chroma_rag_app.llm_models import azure_llm
 
 
 
-def line_cut():
-    print("*---" * 50 , "\n")
-
-def line_cut_x():
-    print("X--x--" * 50 , "\n")
-
-FIRST_QUESTION: str = "what is the full file path?"
-SECOND_QUESTION: str = "what is/are the file name/s?"
-THIRD_QUERY: str = "please show me the dates and the file size"
-
-DATA_SOURCES = get_local_documents("tests/data_sources/")
-
-SENTENCE_SPLITTER = SentenceSplitter(chunk_size=512, chunk_overlap=50)
-
-def _get_sanitize_data_sources(data_sources, purge_metadata: bool = False):
-    new_data_sources = []
-    for data in data_sources:
-        if purge_metadata:
-            data.metadata = {}
-        else:
-            data.metadata.pop("file_path", None)
-            data.metadata["file_name"] = "Happy-go-lucky.txt"
-        new_data_sources.append(data)
-        
-    return new_data_sources
-
-def _get_nodes_from_data_sources(data_sources):
-    return SENTENCE_SPLITTER.get_nodes_from_documents(documents=data_sources)
-
-def _get_index_from_nodes(nodes):
-    return VectorStoreIndex(nodes=nodes, embed_model=embed)
-
-def _get_response_from_index(index: VectorStoreIndex, query: str = SECOND_QUESTION):
-    _query_engine = index.as_query_engine(llm=llm)
-    _response = _query_engine.query(query)
-    return _response.response
-
-def test_document_ingestion(is_sanitized: bool, documents: list | None = None, purge_metadata: bool = False):
-    if is_sanitized:    
-        new_docs = _get_sanitize_data_sources(documents, purge_metadata)
-    else:
-        new_docs = documents
-    nodes = _get_nodes_from_data_sources(new_docs)
-    index = _get_index_from_nodes(nodes)
-    response = _get_response_from_index(index)
-    line_cut()
-    print(response)
-    line_cut_x()
-    print(f"\n\n***{nodes}***")
-
-# test_document_ingestion(False, DATA_SOURCES, True)
-# print(_get_sanitize_data_sources(DATA_SOURCES, True))
 
 QUESTION_CHOICES = [
     "what is the full file path?",
@@ -70,8 +18,7 @@ class TestDocumentIngestion:
     def __init__(self, purge_metadata: bool, is_sanitize: bool, llm, embed, question_choice: int = 1):
         self.llm = llm
         self.embed = embed
-        
-        self.question = question_choice - 1
+        self.question = QUESTION_CHOICES[question_choice - 1]
         self.purge_metadata = purge_metadata
         self.is_sanitize = is_sanitize
         self._data_sources = None
@@ -109,11 +56,14 @@ class TestDocumentIngestion:
             filtered_docs.append(doc)
         return filtered_docs
 
-    def test_get_response(self):
-
-        nodes = self.parser.get_nodes_from_documents(
+    def _get_nodes_from_docs(self):
+        return self.parser.get_nodes_from_documents(
             documents=self.data_sources
         )
+
+    def get_response(self):
+
+        nodes = self._get_nodes_from_docs()
 
         index = VectorStoreIndex(
             nodes=nodes, embed_model=self.embed,
@@ -130,8 +80,7 @@ class TestDocumentIngestion:
         print("*———" * 50)
         nodes = self._get_nodes_from_docs()
 
-        resp = self.test_get_response()
-        # print(nodes)
+        resp = self.get_response()
         print("*———" * 50)
         print(f"Question: {self.question}")
         print(f"Answer: {resp}")
